@@ -154,6 +154,11 @@ def get_message(message_id: str | None) -> notmuch2.Message:
     return msg
 
 
+def message_id_query(message_id: str) -> str:
+    """Return an exact notmuch query for a message ID."""
+    return 'id:"' + message_id.replace('"', '""') + '"'
+
+
 # pylint: disable=unused-argument
 def close_db(e: Optional[Any] = None) -> None:
     """Close the Database. Called after every request."""
@@ -487,16 +492,19 @@ def create_app() -> Flask:
     @app.route("/api/tag_batch/")
     def change_tags() -> str:
         typ = request.args.get("type")
-        nids = request.args.get("ids")
-        if nids is None:
-            abort(404)
+        nids = request.args.getlist("id")
+        if not nids:
+            ids = request.args.get("ids")
+            if ids is None:
+                abort(404)
+            nids = ids.split(' ')
         tags = request.args.get("tags")
         if tags is None:
             abort(404)
         dbw = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
         any_changed = False
         try:
-            for nid in nids.split(' '):
+            for nid in nids:
                 for tag in tags.split(' '):
                     if tag[0] == '-':
                         res = change_tag_int("remove", typ, nid, tag[1:], dbw, False)
@@ -508,7 +516,7 @@ def create_app() -> Flask:
             dbw.close()
         if not any_changed:
             abort(404)
-        return f"{escape(nids)}/{escape(tags)}"
+        return f"{escape(' '.join(nids))}/{escape(tags)}"
 
     @app.route("/api/tag/")
     def change_tag() -> str:
@@ -522,9 +530,9 @@ def create_app() -> Flask:
             abort(404)
 
         # pylint: disable=no-member
-        id_type = 'id' if typ == "message" else typ
+        id_query = message_id_query(nid) if typ == "message" else f"{typ}:{nid}"
         tag_prefix = 'not ' if op == "add" else ''
-        query = f"{id_type}:{nid} and {tag_prefix}tag:{tag}"
+        query = f"{id_query} and {tag_prefix}tag:{tag}"
         should_close = True
         if dbw is None:
             dbw = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
@@ -740,7 +748,7 @@ def create_app() -> Flask:
                                     reftag = "replied"
                                 elif ra == "forward":
                                     reftag = "passed"
-                                ref_msgs = get_query(f"id:{rr}", db=db_write,
+                                ref_msgs = get_query(message_id_query(rr), db=db_write,
                                                      exclude=False)
                                 for ref_msg in ref_msgs:
                                     # pylint: disable=possibly-used-before-assignment

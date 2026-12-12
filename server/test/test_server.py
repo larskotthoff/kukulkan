@@ -646,7 +646,7 @@ def test_tag_add_message(setup):
             assert response.status_code == 200
             assert b'bar' == response.data
         nmdb.assert_called_once()
-    dbw.messages.assert_called_once_with("id:foo and not tag:bar", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"foo" and not tag:bar', exclude_tags=[], sort=ANY)
 
     mf.tags.add.assert_called_once_with("bar")
     mf.frozen.assert_called_once()
@@ -703,7 +703,7 @@ def test_tag_remove_message(setup):
             assert response.status_code == 200
             assert b'bar' == response.data
         nmdb.assert_called_once()
-    dbw.messages.assert_called_once_with("id:foo and tag:bar", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"foo" and tag:bar', exclude_tags=[], sort=ANY)
 
     mf.tags.discard.assert_called_once_with("bar")
     mf.tags.to_maildir_flags.assert_called_once()
@@ -765,10 +765,10 @@ def test_tags_change_message_batch(setup):
         assert nmdb.call_count == 1
 
     assert dbw.messages.mock_calls == [
-        call('id:foo1 and not tag:bar1', exclude_tags=[], sort=ANY),
-        call('id:foo1 and tag:bar2', exclude_tags=[], sort=ANY),
-        call('id:foo2 and not tag:bar1', exclude_tags=[], sort=ANY),
-        call('id:foo2 and tag:bar2', exclude_tags=[], sort=ANY)
+        call('id:"foo1" and not tag:bar1', exclude_tags=[], sort=ANY),
+        call('id:"foo1" and tag:bar2', exclude_tags=[], sort=ANY),
+        call('id:"foo2" and not tag:bar1', exclude_tags=[], sort=ANY),
+        call('id:"foo2" and tag:bar2', exclude_tags=[], sort=ANY)
     ]
     assert dbw.close.call_count == 1
 
@@ -782,6 +782,48 @@ def test_tags_change_message_batch(setup):
     ]
     assert mf.tags.to_maildir_flags.call_count == 4
     assert mf.frozen.call_count == 4
+
+
+def test_tags_change_message_batch_with_spaces(setup):
+    app, db = setup
+    mf = lambda: None
+    mf.frozen = MagicMock()
+    mf.tags = lambda: None
+    mf.tags.add = MagicMock()
+    mf.tags.to_maildir_flags = MagicMock()
+
+    dbw = lambda: None
+    dbw.close = MagicMock()
+    dbw.messages = MagicMock(side_effect=[iter([mf]), iter([mf])])
+
+    with patch("notmuch2.Database", return_value=dbw):
+        with app.test_client() as test_client:
+            response = test_client.get('/api/tag_batch/', query_string=[
+                ("type", "message"), ("id", 'first "quoted" id@example.org'),
+                ("id", "second id@example.org"), ("tags", "test")])
+            assert response.status_code == 200
+
+    assert dbw.messages.mock_calls == [
+        call('id:"first ""quoted"" id@example.org" and not tag:test', exclude_tags=[], sort=ANY),
+        call('id:"second id@example.org" and not tag:test', exclude_tags=[], sort=ANY)
+    ]
+    assert mf.tags.add.call_count == 2
+    dbw.close.assert_called_once()
+
+
+def test_tag_message_with_spaces(setup):
+    app, db = setup
+    dbw = lambda: None
+    dbw.close = MagicMock()
+    dbw.messages = MagicMock(return_value=iter([]))
+
+    with patch("notmuch2.Database", return_value=dbw):
+        with app.test_client() as test_client:
+            response = test_client.get('/api/tag/', query_string={
+                "op": "add", "type": "message", "id": 'foo " OR *', "tag": "test"})
+            assert response.status_code == 404
+
+    dbw.messages.assert_called_once_with('id:"foo "" OR *" and not tag:test', exclude_tags=[], sort=ANY)
 
 
 def test_tags_change_message_batch_slash(setup):
@@ -808,10 +850,10 @@ def test_tags_change_message_batch_slash(setup):
         assert nmdb.call_count == 1
 
     assert dbw.messages.mock_calls == [
-        call('id:fo/o1 and not tag:bar1', exclude_tags=[], sort=ANY),
-        call('id:fo/o1 and tag:bar2', exclude_tags=[], sort=ANY),
-        call('id:foo2 and not tag:bar1', exclude_tags=[], sort=ANY),
-        call('id:foo2 and tag:bar2', exclude_tags=[], sort=ANY)
+        call('id:"fo/o1" and not tag:bar1', exclude_tags=[], sort=ANY),
+        call('id:"fo/o1" and tag:bar2', exclude_tags=[], sort=ANY),
+        call('id:"foo2" and not tag:bar1', exclude_tags=[], sort=ANY),
+        call('id:"foo2" and tag:bar2', exclude_tags=[], sort=ANY)
     ]
     assert dbw.close.call_count == 1
 
@@ -2829,7 +2871,7 @@ def test_send_reply(setup):
     dbw.messages = MagicMock(return_value=iter([mq]))
 
     pd = {"from": "foo", "to": "bar@bar.com", "cc": "", "bcc": "", "subject": "test",
-          "body": "foobar", "action": "reply", "tags": "foo,bar", "refId": "oldFoo"}
+          "body": "foobar", "action": "reply", "tags": "foo,bar", "refId": "old Foo"}
 
     app.config.custom["accounts"] = [{"id": "foo",
                                       "name": "Foo Bar",
@@ -2887,7 +2929,7 @@ def test_send_reply(setup):
             args = hdl.write.call_args.args
             assert text == args[0]
 
-    db.find.assert_called_once_with("oldFoo")
+    db.find.assert_called_once_with("old Foo")
     mq.tags.add.assert_called_once_with("replied")
     mq.tags.to_maildir_flags.assert_called_once()
     assert mq.header.mock_calls == [
@@ -2909,7 +2951,7 @@ def test_send_reply(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"old Foo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -3019,7 +3061,7 @@ def test_send_reply_more_refs(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -3158,7 +3200,7 @@ def test_send_reply_cal(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -3267,7 +3309,7 @@ def test_send_forward(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -3378,7 +3420,7 @@ def test_send_forward_text_attachment(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -3496,7 +3538,7 @@ def test_send_forward_original_html(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
 
@@ -4020,6 +4062,6 @@ def test_send_sign_reply_cal(setup):
     assert "kukulkan" in args[0]
     assert "folder/" in args[0]
     assert ":2,S" in args[0]
-    dbw.messages.assert_called_once_with("id:oldFoo", exclude_tags=[], sort=ANY)
+    dbw.messages.assert_called_once_with('id:"oldFoo"', exclude_tags=[], sort=ANY)
     dbw.atomic.assert_called_once()
     dbw.close.assert_called_once()
