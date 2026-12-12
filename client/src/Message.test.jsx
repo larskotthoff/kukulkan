@@ -286,7 +286,7 @@ test("allows to edit tags", async () => {
   // remove tag
   await userEvent.click(getByTestId("test"));
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-test");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-test");
   expect(screen.getByText("foo")).toBeInTheDocument();
   expect(screen.getByText("bar")).toBeInTheDocument();
   expect(screen.queryByText("test")).not.toBeInTheDocument();
@@ -295,8 +295,8 @@ test("allows to edit tags", async () => {
   const input = container.querySelector("input");
   await userEvent.type(input, "testTag{enter}");
   expect(global.fetch).toHaveBeenCalledTimes(2);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-test");
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=testTag");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-test");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=testTag");
   expect(screen.getByText("foo")).toBeInTheDocument();
   expect(screen.getByText("bar")).toBeInTheDocument();
   expect(screen.getByText("testTag")).toBeInTheDocument();
@@ -304,9 +304,9 @@ test("allows to edit tags", async () => {
   // remove tag
   await userEvent.type(input, "{backspace}");
   expect(global.fetch).toHaveBeenCalledTimes(3);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-test");
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=testTag");
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-testTag");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-test");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=testTag");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-testTag");
   expect(screen.getByText("foo")).toBeInTheDocument();
   expect(screen.getByText("bar")).toBeInTheDocument();
   expect(screen.queryByText("testTag")).not.toBeInTheDocument();
@@ -319,7 +319,7 @@ test("tags a message whose ID contains spaces", async () => {
 
   await userEvent.click(getByTestId("test"));
   expect(global.fetch).toHaveBeenCalledWith(
-    "http://localhost:5000/api/tag_batch/?type=message&ids=foo%20%22bar%22%40example.org%E2%90%9F&tags=-test"
+    "http://localhost:5000/api/tag_batch/?type=message&ids=foo%20%22bar%22%40example.org%C2%A0&tags=-test"
   );
 });
 
@@ -334,7 +334,7 @@ test("automatically removes unread tag", async () => {
     expect(screen.queryByText("unread")).not.toBeInTheDocument();
   });
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-unread");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-unread");
 
   expect(screen.getByText("foo")).toBeInTheDocument();
   expect(screen.queryByText("unread")).not.toBeInTheDocument();
@@ -349,7 +349,7 @@ test("delete shortcut works", async () => {
   global.fetch.mockResolvedValue({ ok: true });
   await userEvent.type(document.body, "{delete}");
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-unread%20deleted");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-unread%20deleted");
   expect(screen.queryByText("unread")).not.toBeInTheDocument();
   expect(screen.getByText("deleted")).toBeInTheDocument();
 });
@@ -363,7 +363,7 @@ test("other delete shortcut works", async () => {
   global.fetch.mockResolvedValue({ ok: true });
   await userEvent.type(document.body, "{backspace}");
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%E2%90%9F&tags=-unread%20deleted");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=message&ids=fo%40o%C2%A0&tags=-unread%20deleted");
   expect(screen.queryByText("unread")).not.toBeInTheDocument();
   expect(screen.getByText("deleted")).toBeInTheDocument();
 });

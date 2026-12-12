@@ -204,7 +204,7 @@ export function Message(props) {
 
   async function changeTags(tagChanges) {
     props.sp?.(0);
-    const response = await fetch(apiURL(`api/tag_batch/?type=message&ids=${encodeURIComponent(`${msg.notmuch_id}\u241f`)}&tags=${encodeURIComponent(tagChanges)}`));
+    const response = await fetch(apiURL(`api/tag_batch/?type=message&ids=${encodeURIComponent(`${msg.notmuch_id}\u00a0`)}&tags=${encodeURIComponent(tagChanges)}`));
     props.sp?.(1);
     if(!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
     tagChanges.split(' ').forEach((edit) => {

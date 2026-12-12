@@ -65,7 +65,7 @@ cleaner = Cleaner(javascript=True,
                   add_nofollow=True)
 
 
-ID_LIST_SEPARATOR = "\u241f"
+ID_LIST_SEPARATOR = "\u00a0"
 
 send_queue: queue.Queue = queue.Queue()
 
