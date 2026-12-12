@@ -65,6 +65,8 @@ cleaner = Cleaner(javascript=True,
                   add_nofollow=True)
 
 
+ID_LIST_SEPARATOR = "\u00a0"
+
 send_queue: queue.Queue = queue.Queue()
 
 policy = email.policy.default.clone(utf8=True, max_line_length=None)
@@ -152,6 +154,11 @@ def get_message(message_id: str | None) -> notmuch2.Message:
     except LookupError:
         abort(404)
     return msg
+
+
+def message_id_query(message_id: str) -> str:
+    """Return an exact notmuch query for a message ID."""
+    return 'id:"' + message_id.replace('"', '""') + '"'
 
 
 # pylint: disable=unused-argument
@@ -496,7 +503,7 @@ def create_app() -> Flask:
         dbw = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
         any_changed = False
         try:
-            for nid in nids.split(' '):
+            for nid in nids.split(ID_LIST_SEPARATOR):
                 for tag in tags.split(' '):
                     if tag[0] == '-':
                         res = change_tag_int("remove", typ, nid, tag[1:], dbw, False)
@@ -522,9 +529,9 @@ def create_app() -> Flask:
             abort(404)
 
         # pylint: disable=no-member
-        id_type = 'id' if typ == "message" else typ
+        id_query = message_id_query(nid) if typ == "message" else f"{typ}:{nid}"
         tag_prefix = 'not ' if op == "add" else ''
-        query = f"{id_type}:{nid} and {tag_prefix}tag:{tag}"
+        query = f"{id_query} and {tag_prefix}tag:{tag}"
         should_close = True
         if dbw is None:
             dbw = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
@@ -740,7 +747,7 @@ def create_app() -> Flask:
                                     reftag = "replied"
                                 elif ra == "forward":
                                     reftag = "passed"
-                                ref_msgs = get_query(f"id:{rr}", db=db_write,
+                                ref_msgs = get_query(message_id_query(rr), db=db_write,
                                                      exclude=False)
                                 for ref_msg in ref_msgs:
                                     # pylint: disable=possibly-used-before-assignment

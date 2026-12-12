@@ -77,7 +77,7 @@ export function Threads(props) {
   async function makeTagEdits(edits) {
     let affectedThreads = getAffectedThreads();
     if(affectedThreads.length === 0) return;
-    const url = apiURL(`api/tag_batch/?type=thread&ids=${encodeURIComponent(affectedThreads.join(' '))}&tags=${encodeURIComponent(edits)}`);
+    const url = apiURL(`api/tag_batch/?type=thread&ids=${encodeURIComponent(affectedThreads.join('\u00a0'))}&tags=${encodeURIComponent(edits)}`);
 
     props.sp?.(0);
     const response = await fetch(url);
@@ -278,7 +278,7 @@ export function Threads(props) {
     });
 
     async function ungroup(gt) {
-      const url = apiURL(`api/tag_batch/?type=thread&ids=${encodeURIComponent(groupMap.get(gt).join(' '))}&tags=-${encodeURIComponent(gt)}`),
+      const url = apiURL(`api/tag_batch/?type=thread&ids=${encodeURIComponent(groupMap.get(gt).join('\u00a0'))}&tags=-${encodeURIComponent(gt)}`),
             response = await fetch(url);
       if(!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
       groupMap.get(gt).forEach(at => {

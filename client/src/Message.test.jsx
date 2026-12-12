@@ -312,6 +312,17 @@ test("allows to edit tags", async () => {
   expect(screen.queryByText("testTag")).not.toBeInTheDocument();
 });
 
+test("tags a message whose ID contains spaces", async () => {
+  const message = { ...msg, tags: ["test"], notmuch_id: 'foo "bar"@example.org' };
+  const { getByTestId } = render(() => <Message msg={message} active={true}/>);
+  global.fetch.mockResolvedValue({ ok: true });
+
+  await userEvent.click(getByTestId("test"));
+  expect(global.fetch).toHaveBeenCalledWith(
+    "http://localhost:5000/api/tag_batch/?type=message&ids=foo%20%22bar%22%40example.org&tags=-test"
+  );
+});
+
 test("automatically removes unread tag", async () => {
   msg.tags = ["foo", "unread"];
   render(() => <Message msg={msg} active={true}/>);

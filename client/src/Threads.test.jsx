@@ -447,7 +447,7 @@ test("delete thread group works", async () => {
 
   await userEvent.type(document.body, "{delete}");
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=deleted%20-unread");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=deleted%20-unread");
   expect(screen.getAllByText("deleted").length).toBe(2);
 });
 
@@ -517,7 +517,7 @@ test("mark thread group done works", async () => {
 
   await userEvent.type(document.body, "d");
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=-todo%20-due%3A1970-01-01");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=-todo%20-due%3A1970-01-01");
   expect(screen.queryByText("todo")).not.toBeInTheDocument();
   expect(screen.queryByText("due:1970-01-01")).not.toBeInTheDocument();
 });
@@ -589,7 +589,7 @@ test("tag edits with multiple selection work", async () => {
   await userEvent.type(document.querySelector("#edit-tag-box > input"), "-test1 foobar{enter}{enter}");
 
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=-test1%20foobar");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=-test1%20foobar");
   expect(screen.queryByText("test1")).not.toBeInTheDocument();
   expect(screen.queryByText("test2")).toBeInTheDocument();
   expect(screen.queryAllByText("foobar").length).toBe(2);
@@ -624,7 +624,7 @@ test("tag edits with multiple selection and thread groups work", async () => {
   await userEvent.type(document.querySelector("#edit-tag-box > input"), "-test2 foobar{enter}{enter}");
 
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo1%20foo2%20bar&tags=-test2%20foobar");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo1%C2%A0foo2%C2%A0bar&tags=-test2%20foobar");
   expect(screen.queryByText("test2")).not.toBeInTheDocument();
   expect(screen.queryAllByText("foobar").length).toBe(3);
 
@@ -688,7 +688,7 @@ test("threads action icons work", async () => {
   await userEvent.type(document.querySelector("#edit-tag-box > input"), "-test1 foobar{enter}{enter}");
 
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=-test1%20foobar");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=-test1%20foobar");
   expect(screen.queryByText("test1")).not.toBeInTheDocument();
   expect(screen.queryByText("test2")).toBeInTheDocument();
   expect(screen.queryAllByText("foobar").length).toBe(2);
@@ -704,7 +704,7 @@ test("threads action icons work", async () => {
 
   await userEvent.click(container.querySelector("#done"));
   expect(global.fetch).toHaveBeenCalledTimes(2);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=-todo");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=-todo");
   expect(container.querySelectorAll(".thread.selected").length).toBe(0);
 
   // delete
@@ -716,7 +716,7 @@ test("threads action icons work", async () => {
 
   await userEvent.click(container.querySelector("#delete"));
   expect(global.fetch).toHaveBeenCalledTimes(3);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%20bar&tags=deleted%20-unread");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo%C2%A0bar&tags=deleted%20-unread");
   expect(screen.queryAllByText("deleted").length).toBe(2);
   expect(container.querySelectorAll(".thread.selected").length).toBe(0);
 
@@ -912,7 +912,7 @@ test("group threads -- ungroup", async () => {
 
   await userEvent.type(document.body, "g");
   expect(global.fetch).toHaveBeenCalledTimes(1);
-  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo1%20foo2&tags=-grp%3A0");
+  expect(global.fetch).toHaveBeenCalledWith("http://localhost:5000/api/tag_batch/?type=thread&ids=foo1%C2%A0foo2&tags=-grp%3A0");
   expect(screen.queryAllByText("grp:0").length).toBe(0);
 
   expect(container.querySelectorAll(".thread.selected").length).toBe(0);
