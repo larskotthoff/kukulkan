@@ -759,9 +759,9 @@ def test_tags_change_message_batch(setup):
 
     with patch("notmuch2.Database", return_value=dbw) as nmdb:
         with app.test_client() as test_client:
-            response = test_client.get('/api/tag_batch/?type=message&ids=foo1%20foo2&tags=bar1%20-bar2')
+            response = test_client.get('/api/tag_batch/?type=message&ids=foo1%C2%A0foo2&tags=bar1%20-bar2')
             assert response.status_code == 200
-            assert b'foo1 foo2/bar1 -bar2' == response.data
+            assert 'foo1\u00a0foo2/bar1 -bar2' == response.get_data(as_text=True)
         assert nmdb.call_count == 1
 
     assert dbw.messages.mock_calls == [
@@ -800,7 +800,7 @@ def test_tags_change_message_batch_with_spaces(setup):
         with app.test_client() as test_client:
             response = test_client.get('/api/tag_batch/', query_string={
                 "type": "message",
-                "ids": 'first "quoted" id@example.org\u00a0second id@example.org\u00a0',
+                "ids": 'first "quoted" id@example.org\u00a0second id@example.org',
                 "tags": "test"})
             assert response.status_code == 200
 
@@ -814,17 +814,23 @@ def test_tags_change_message_batch_with_spaces(setup):
 
 def test_tag_message_with_spaces(setup):
     app, db = setup
+    mf = lambda: None
+    mf.frozen = MagicMock()
+    mf.tags = lambda: None
+    mf.tags.add = MagicMock()
+    mf.tags.to_maildir_flags = MagicMock()
     dbw = lambda: None
     dbw.close = MagicMock()
-    dbw.messages = MagicMock(return_value=iter([]))
+    dbw.messages = MagicMock(return_value=iter([mf]))
 
     with patch("notmuch2.Database", return_value=dbw):
         with app.test_client() as test_client:
             response = test_client.get('/api/tag_batch/', query_string={
-                "type": "message", "ids": 'foo " OR *\u00a0', "tags": "test"})
-            assert response.status_code == 404
+                "type": "message", "ids": 'foo " OR *', "tags": "test"})
+            assert response.status_code == 200
 
     dbw.messages.assert_called_once_with('id:"foo "" OR *" and not tag:test', exclude_tags=[], sort=ANY)
+    mf.tags.add.assert_called_once_with("test")
 
 
 def test_tags_change_message_batch_slash(setup):
@@ -845,9 +851,9 @@ def test_tags_change_message_batch_slash(setup):
 
     with patch("notmuch2.Database", return_value=dbw) as nmdb:
         with app.test_client() as test_client:
-            response = test_client.get('/api/tag_batch/?type=message&ids=fo%2Fo1%20foo2&tags=bar1%20-bar2')
+            response = test_client.get('/api/tag_batch/?type=message&ids=fo%2Fo1%C2%A0foo2&tags=bar1%20-bar2')
             assert response.status_code == 200
-            assert b'fo/o1 foo2/bar1 -bar2' == response.data
+            assert 'fo/o1\u00a0foo2/bar1 -bar2' == response.get_data(as_text=True)
         assert nmdb.call_count == 1
 
     assert dbw.messages.mock_calls == [
@@ -888,9 +894,9 @@ def test_tags_add_thread_batch(setup):
 
     with patch("notmuch2.Database", return_value=dbw) as nmdb:
         with app.test_client() as test_client:
-            response = test_client.get('/api/tag_batch/?type=thread&ids=foo1%20foo2&tags=bar1%20-bar2')
+            response = test_client.get('/api/tag_batch/?type=thread&ids=foo1%C2%A0foo2&tags=bar1%20-bar2')
             assert response.status_code == 200
-            assert b'foo1 foo2/bar1 -bar2' == response.data
+            assert 'foo1\u00a0foo2/bar1 -bar2' == response.get_data(as_text=True)
         assert nmdb.call_count == 1
 
     assert dbw.messages.mock_calls == [

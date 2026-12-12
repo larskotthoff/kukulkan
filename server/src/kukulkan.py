@@ -494,20 +494,16 @@ def create_app() -> Flask:
     @app.route("/api/tag_batch/")
     def change_tags() -> str:
         typ = request.args.get("type")
-        ids = request.args.get("ids")
-        if ids is None:
+        nids = request.args.get("ids")
+        if nids is None:
             abort(404)
-        if ID_LIST_SEPARATOR in ids:
-            nids = ids.rstrip(ID_LIST_SEPARATOR).split(ID_LIST_SEPARATOR)
-        else:
-            nids = ids.split(' ')
         tags = request.args.get("tags")
         if tags is None:
             abort(404)
         dbw = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
         any_changed = False
         try:
-            for nid in nids:
+            for nid in nids.split(ID_LIST_SEPARATOR):
                 for tag in tags.split(' '):
                     if tag[0] == '-':
                         res = change_tag_int("remove", typ, nid, tag[1:], dbw, False)
@@ -519,7 +515,7 @@ def create_app() -> Flask:
             dbw.close()
         if not any_changed:
             abort(404)
-        return f"{escape(' '.join(nids))}/{escape(tags)}"
+        return f"{escape(nids)}/{escape(tags)}"
 
     @app.route("/api/tag/")
     def change_tag() -> str:
