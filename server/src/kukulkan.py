@@ -65,6 +65,8 @@ cleaner = Cleaner(javascript=True,
                   add_nofollow=True)
 
 
+ID_LIST_SEPARATOR = "\u241f"
+
 send_queue: queue.Queue = queue.Queue()
 
 policy = email.policy.default.clone(utf8=True, max_line_length=None)
@@ -495,8 +497,8 @@ def create_app() -> Flask:
         ids = request.args.get("ids")
         if ids is None:
             abort(404)
-        if "\n" in ids:
-            nids = ids.rstrip("\n").split("\n")
+        if ID_LIST_SEPARATOR in ids:
+            nids = ids.rstrip(ID_LIST_SEPARATOR).split(ID_LIST_SEPARATOR)
         else:
             nids = ids.split(' ')
         tags = request.args.get("tags")
