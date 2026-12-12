@@ -798,9 +798,10 @@ def test_tags_change_message_batch_with_spaces(setup):
 
     with patch("notmuch2.Database", return_value=dbw):
         with app.test_client() as test_client:
-            response = test_client.get('/api/tag_batch/', query_string=[
-                ("type", "message"), ("id", 'first "quoted" id@example.org'),
-                ("id", "second id@example.org"), ("tags", "test")])
+            response = test_client.get('/api/tag_batch/', query_string={
+                "type": "message",
+                "ids": 'first "quoted" id@example.org\nsecond id@example.org\n',
+                "tags": "test"})
             assert response.status_code == 200
 
     assert dbw.messages.mock_calls == [
@@ -819,8 +820,8 @@ def test_tag_message_with_spaces(setup):
 
     with patch("notmuch2.Database", return_value=dbw):
         with app.test_client() as test_client:
-            response = test_client.get('/api/tag/', query_string={
-                "op": "add", "type": "message", "id": 'foo " OR *', "tag": "test"})
+            response = test_client.get('/api/tag_batch/', query_string={
+                "type": "message", "ids": 'foo " OR *\n', "tags": "test"})
             assert response.status_code == 404
 
     dbw.messages.assert_called_once_with('id:"foo "" OR *" and not tag:test', exclude_tags=[], sort=ANY)

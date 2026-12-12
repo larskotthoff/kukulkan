@@ -492,11 +492,12 @@ def create_app() -> Flask:
     @app.route("/api/tag_batch/")
     def change_tags() -> str:
         typ = request.args.get("type")
-        nids = request.args.getlist("id")
-        if not nids:
-            ids = request.args.get("ids")
-            if ids is None:
-                abort(404)
+        ids = request.args.get("ids")
+        if ids is None:
+            abort(404)
+        if "\n" in ids:
+            nids = ids.rstrip("\n").split("\n")
+        else:
             nids = ids.split(' ')
         tags = request.args.get("tags")
         if tags is None:

@@ -347,7 +347,7 @@ def test_change_tag_message_batch(setup):
 def test_change_tag_message_query_syntax_is_literal(setup):
     with setup.test_client() as test_client:
         response = test_client.get('/api/tag_batch/', query_string={
-            "type": "message", "id": 'missing" OR *', "tags": "unexpected"})
+            "type": "message", "ids": 'missing" OR *\n', "tags": "unexpected"})
         assert response.status_code == 404
 
     db = notmuch2.Database()
