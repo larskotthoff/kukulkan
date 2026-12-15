@@ -2309,7 +2309,14 @@ def test_external_editor(setup):
     os.unlink(fname)
 
 
-def test_send(setup):
+@pytest.mark.parametrize("subject, sender, to, cc, bcc", [
+    ("test", "Foo Bar", "bar@bar.com", "", ""),
+    ("Grüße Welt", "Jörg", "Zoë <bar@bar.com>",
+     "François <cc@bar.com>", "李 <bcc@bar.com>"),
+    ("Re: " + "Grüße 世界 " * 20, "Jörg", "Zoë <bar@bar.com>",
+     "François <cc@bar.com>", "李 <bcc@bar.com>"),
+])
+def test_send(setup, subject, sender, to, cc, bcc):
     app, _ = setup
 
     mf = lambda: None
@@ -2322,11 +2329,11 @@ def test_send(setup):
     dbw.add = MagicMock(return_value=(mf, 0))
     dbw.config = {}
 
-    pd = {"from": "foo", "to": "bar@bar.com", "cc": "", "bcc": "", "subject": "test",
+    pd = {"from": "foo", "to": to, "cc": cc, "bcc": bcc, "subject": subject,
           "body": "foobar", "action": "compose", "tags": "foo,bar"}
 
     app.config.custom["accounts"] = [{"id": "foo",
-                                      "name": "Foo Bar",
+                                      "name": sender,
                                       "email": "foo@bar.com",
                                       "sendmail": "cat",
                                       "save_sent_to": "folder",
@@ -2360,9 +2367,22 @@ def test_send(setup):
                 assert "Content-Type: text/plain; charset=\"utf-8\"" in text
                 assert "Content-Transfer-Encoding: 7bit" in text
                 assert "MIME-Version: 1.0" in text
-                assert "Subject: test" in text
-                assert "From: Foo Bar <foo@bar.com>" in text
-                assert "To: bar" in text
+                parsed = email.message_from_string(text, policy=email.policy.default)
+                assert parsed["Subject"] == subject
+                assert parsed["From"].addresses[0].display_name == sender
+                for header, value in (("To", to), ("Cc", cc), ("Bcc", bcc)):
+                    assert str(parsed[header]) == value
+                headers = text.split("\n\n", 1)[0]
+                assert headers.isascii()
+                if not subject.isascii():
+                    assert "Subject: =?utf-8?b?" in headers
+                    assert "From: =?utf-8?q?J=C3=B6rg?= <foo@bar.com>" in headers
+                    assert "To: =?utf-8?q?Zo=C3=AB?= <bar@bar.com>" in headers
+                    assert "Cc: =?utf-8?q?Fran=C3=A7ois?= <cc@bar.com>" in headers
+                    assert "Bcc: =?utf-8?b?5p2O?= <bcc@bar.com>" in headers
+                    if subject == "Grüße Welt":
+                        assert "Subject: =?utf-8?b?R3LDvMOfZSBXZWx0?=\n" in headers
+                    assert all(len(word) <= 75 for word in re.findall(r'=\?[^?]+\?[bBqQ]\?[^?]*\?=', headers))
                 assert "Cc:" in text
                 assert "Bcc:" in text
                 assert "Date: " in text
@@ -2684,9 +2704,10 @@ def test_send_addresses(setup):
                 assert "MIME-Version: 1.0" in text
                 assert "Subject: test" in text
                 assert "From: Foo Bar <foo@bar.com>" in text
-                assert "To: Foo bar <foo@bar.com>, täst <test@bar.com>" in text
-                assert "Cc: \"Föö, Bår\" <foo@bar.com>" in text
-                assert "Bcc: Føø Bär <foo@bar.com>, test@test.com, test1@test1.com" in text
+                parsed = email.message_from_string(text, policy=email.policy.default)
+                assert str(parsed["To"]) == "Foo bar <foo@bar.com>, täst <test@bar.com>"
+                assert str(parsed["Cc"]) == "\"Föö, Bår\" <foo@bar.com>"
+                assert str(parsed["Bcc"]) == "Føø Bär <foo@bar.com>, test@test.com, test1@test1.com"
                 assert "Date: " in text
                 assert "Message-ID: <" in text
                 assert "\n\nfoobar\n" in text

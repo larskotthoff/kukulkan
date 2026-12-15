@@ -18,6 +18,7 @@ from tempfile import mkstemp, NamedTemporaryFile
 from typing import Any, Dict, List, Optional, Tuple, Generator
 
 import email
+import email.header
 import email.headerregistry
 import email.policy
 
@@ -69,7 +70,18 @@ ID_LIST_SEPARATOR = "\u00a0"
 
 send_queue: queue.Queue = queue.Queue()
 
+class SendPolicy(email.policy.EmailPolicy):
+    def fold(self, name: str, value: str) -> str:
+        # Header preserves whitespace between encoded words in long subjects.
+        if name.lower() == "subject" and not value.isascii():
+            encoded = email.header.Header(value, "utf-8", header_name=name,
+                                          maxlinelen=self.max_line_length).encode(linesep=self.linesep)
+            return f"{name}: {encoded}{self.linesep}"
+        return super().fold(name, value)
+
+
 policy = email.policy.default.clone(utf8=True, max_line_length=None)
+send_policy = SendPolicy(utf8=False, max_line_length=76)
 
 SAFELINKS_REGEX = r'https?://[a-z0-9]+\.safelinks\.protection\.outlook\.com/[^?]*\?url=([^&\s"]+)&[^"\s>)]+'
 
@@ -669,7 +681,7 @@ def create_app() -> Flask:
                 cert = x509.load_pem_x509_certificate(cert_data.read())
 
             out = pkcs7.PKCS7SignatureBuilder().set_data(
-                msg.as_string(policy=policy).encode("utf8")
+                msg.as_string(policy=send_policy).encode("utf8")
             ).add_signer(
                 cert, key, hashes.SHA512(), rsa_padding=padding.PKCS1v15()  # type: ignore[arg-type]
             ).sign(
@@ -707,7 +719,7 @@ def create_app() -> Flask:
         # claude helped with this
         def worker(send_id: str) -> None:
             sendcmd = account["sendmail"]
-            bytes_msg = msg.as_string(policy=policy).encode("utf8")
+            bytes_msg = msg.as_string(policy=send_policy).encode("utf8")
             bytes_total = len(bytes_msg)
             bytes_written: queue.Queue = queue.Queue()
             with subprocess.Popen(sendcmd.split(' '), stdin=subprocess.PIPE,
@@ -737,7 +749,7 @@ def create_app() -> Flask:
                             db.close()
                     fname = os.path.join(prefix, f"{msg_id[1:-1]}:2,S")
                     with open(fname, "w", encoding="utf8") as f:
-                        f.write(msg.as_string(policy=policy))
+                        f.write(msg.as_string(policy=send_policy))
 
                     db_write = notmuch2.Database(mode=notmuch2.Database.MODE.READ_WRITE)
                     try:
