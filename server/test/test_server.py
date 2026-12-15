@@ -2311,6 +2311,8 @@ def test_external_editor(setup):
 
 @pytest.mark.parametrize("subject, sender, to, cc, bcc", [
     ("test", "Foo Bar", "bar@bar.com", "", ""),
+    ("Grüße Welt", "Jörg", "Zoë <bar@bar.com>",
+     "François <cc@bar.com>", "李 <bcc@bar.com>"),
     ("Re: " + "Grüße 世界 " * 20, "Jörg", "Zoë <bar@bar.com>",
      "François <cc@bar.com>", "李 <bcc@bar.com>"),
 ])
@@ -2373,8 +2375,13 @@ def test_send(setup, subject, sender, to, cc, bcc):
                 headers = text.split("\n\n", 1)[0]
                 assert headers.isascii()
                 if not subject.isascii():
-                    for header in ("Subject", "From", "To", "Cc", "Bcc"):
-                        assert "=?" in dict(parsed.raw_items())[header]
+                    assert "Subject: =?utf-8?b?" in headers
+                    assert "From: =?utf-8?q?J=C3=B6rg?= <foo@bar.com>" in headers
+                    assert "To: =?utf-8?q?Zo=C3=AB?= <bar@bar.com>" in headers
+                    assert "Cc: =?utf-8?q?Fran=C3=A7ois?= <cc@bar.com>" in headers
+                    assert "Bcc: =?utf-8?b?5p2O?= <bcc@bar.com>" in headers
+                    if subject == "Grüße Welt":
+                        assert "Subject: =?utf-8?b?R3LDvMOfZSBXZWx0?=\n" in headers
                     assert all(len(word) <= 75 for word in re.findall(r'=\?[^?]+\?[bBqQ]\?[^?]*\?=', headers))
                 assert "Cc:" in text
                 assert "Bcc:" in text
